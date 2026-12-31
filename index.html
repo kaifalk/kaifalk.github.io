@@ -13,7 +13,7 @@
       --text-muted: #a3a3a3;
       --border: #2c2c2c;
       --surface: #1f1f1f;
-      --header-bg: rgba(20, 20, 20, 0.94);
+      --header-bg: rgba(20, 20, 20, 0.90);
       --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
       --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
     }
@@ -39,12 +39,45 @@
       line-height: 1.76;
       background-color: var(--bg);
       color: var(--text);
+      position: relative;
+      overflow-x: hidden;
+    }
+
+    /* Dezentes Hintergrund-Portrait rechts */
+    .bg-portrait {
+      position: fixed;
+      top: 0;
+      right: 0;
+      width: 100%;
+      height: 100vh;
+      background-image:
+        linear-gradient(to right, #141414 0%, #141414 48%, rgba(20, 20, 20, 0.65) 72%, rgba(20, 20, 20, 0.25) 100%),
+        linear-gradient(to bottom, rgba(20, 20, 20, 0.65) 0%, rgba(20, 20, 20, 0) 20%, rgba(20, 20, 20, 0) 80%, #141414 100%),
+        url('portrait_bg.jpg');
+      background-repeat: no-repeat;
+      background-position: right bottom;
+      background-size: cover;
+      opacity: 0.55;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    header, main, footer {
+      position: relative;
+      z-index: 1;
     }
 
     .container {
       max-width: 740px;
       margin: 0 auto;
       padding: 0 24px;
+    }
+
+    @media (min-width: 1180px) {
+      .container {
+        margin-left: max(6vw, calc(50% - 540px));
+        margin-right: auto;
+      }
     }
 
     /* Header / Navigation */
@@ -253,7 +286,7 @@
       font-size: 0.7rem;
       font-weight: 500;
       color: #dcdcdc;
-      background: var(--surface);
+      background: rgba(31, 31, 31, 0.92);
       padding: 4px 9px;
       border-radius: 3px;
       border: 1px solid #353535;
@@ -387,10 +420,19 @@
       gap: 12px;
     }
 
+    @media (max-width: 960px) {
+      .bg-portrait {
+        opacity: 0.18;
+      }
+    }
+
     @media (max-width: 640px) {
       .principles-grid {
         grid-template-columns: 1fr;
         gap: 20px;
+      }
+      .bg-portrait {
+        display: none;
       }
     }
 
@@ -415,6 +457,7 @@
   </style>
 </head>
 <body>
+  <div class="bg-portrait" aria-hidden="true"></div>
 
   <header id="header">
     <div class="container nav-inner">
@@ -588,7 +631,7 @@
         <div class="signature-wrap" aria-label="Unterschrift Kai-Alexander Falk">
           <svg class="signature-svg" viewBox="0 0 380 86" fill="none" xmlns="http://www.w3.org/2000/svg">
             <path d="M22 62 C26 38, 30 22, 34 14 M18 39 C30 33, 46 20, 56 15 M30 37 C38 44, 48 56, 62 59 C72 61, 78 52, 82 44 C78 41, 70 43, 68 50 C66 57, 74 60, 81 53 C84 50, 86 46, 89 43 C88 49, 88 55, 92 56 C96 57, 102 51, 106 44 M104 35 C104 34, 105 33, 106 34 M114 48 L124 47 M136 59 C142 42, 151 22, 160 15 C163 29, 161 46, 162 58 M142 44 C151 42, 162 41, 171 39 M176 55 C180 44, 185 27, 189 18 C186 35, 185 50, 189 56 C194 58, 200 50, 204 44 C200 41, 195 45, 196 51 C198 57, 206 55, 211 49 C214 45, 218 44, 221 51 C223 55, 226 53, 229 47 C225 51, 220 55, 216 56 M232 51 C236 46, 241 42, 246 43 C242 47, 238 54, 244 55 C250 56, 256 49, 260 44 C261 49, 262 54, 266 54 C272 54, 279 45, 285 36 C289 29, 291 20, 289 18 C285 28, 281 44, 284 53 C287 57, 294 53, 298 46 C300 43, 304 43, 306 49 C308 54, 313 52, 317 45 M328 19 C322 33, 317 48, 314 60 M316 20 C330 18, 344 16, 358 15 M317 38 C327 37, 338 35, 346 34 M344 48 C340 44, 335 46, 334 52 C333 58, 339 60, 345 53 C349 48, 352 44, 354 41 C353 48, 353 55, 357 56 C362 57, 368 48, 372 37 C376 26, 377 18, 374 17 C370 28, 365 44, 364 58 M365 48 C369 44, 374 41, 378 39 M365 47 C368 52, 372 56, 378 58"
-              stroke="#f0f0f0" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+                  stroke="#f0f0f0" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
             <path d="M294 69 C322 65, 352 63, 376 62" stroke="#f0f0f0" stroke-width="1.5" stroke-linecap="round" opacity="0.85"/>
           </svg>
         </div>
@@ -739,4 +782,3 @@
   </script>
 </body>
 </html>
- 
