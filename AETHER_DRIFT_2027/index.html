@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="author" content="Kai-Alexander Falk (KAF-Studios)">
+<meta name="description" content="AETHER DRIFT 2027: eigenständiges WeGo-Strategiespiel im Weltraum von Kai-Alexander Falk (KAF-Studios).">
+<meta name="theme-color" content="#03060b">
+<title>AETHER DRIFT 2027</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23050b14'/%3E%3Cpath d='M16 4l9 22-9-5-9 5z' fill='%2362d4ff'/%3E%3Cellipse cx='16' cy='18' rx='14' ry='4' fill='none' stroke='%23ffd27a' stroke-width='1.6' transform='rotate(-16 16 18)'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="style.css">
+</head>
+<body class="in-menu loading">
+<div id="load"><b>AETHER DRIFT</b><p id="loadText">Galaxie wird berechnet …</p></div>
+<canvas id="stage" aria-label="3D-Sternenkarte" tabindex="-1"></canvas>
+<div id="marks"></div>
+
+<div id="hud">
+  <header class="bar glass">
+    <button class="brand" id="btnMenu" data-tip="Hauptmenü|Zurück zum Hauptmenü. Das Spiel ist gespeichert."><b>AETHER DRIFT</b><i>2027</i></button>
+    <dl class="empire" id="empire" aria-label="Dein Reich"></dl>
+    <nav class="tools">
+      <button id="btnDiplo" data-tip="Diplomatie (D)|Verträge, Geschenke, Rangliste und Weg zum Sieg."><svg><use href="#i-pact"/></svg><span>Diplomatie</span><em id="dipDot" hidden></em></button>
+      <button id="btnReplay" data-tip="Replay|Die letzte Runde noch einmal ansehen."><svg><use href="#i-replay"/></svg><span>Replay</span></button>
+      <button id="btnWhatIf" data-tip="Simulator|Ein Gefecht hundertmal durchrechnen, bevor du es führst."><svg><use href="#i-sim"/></svg><span>Simulator</span></button>
+      <button id="btnMP" data-tip="Mehrspieler|Raum öffnen, beitreten oder Zug-Code austauschen."><svg><use href="#i-link"/></svg><span>Mehrspieler</span><em id="netDot" hidden></em></button>
+      <button id="btnUndo" class="sq" data-tip="Runde zurücknehmen|Stellt den Stand vor der letzten Runde wieder her." aria-label="Runde zurücknehmen"><svg><use href="#i-undo"/></svg></button>
+      <button id="btnView" class="sq" data-tip="Ganze Galaxie|Zeigt die ganze Karte. Pos1 springt zur Heimat." aria-label="Ganze Galaxie zeigen"><svg><use href="#i-home"/></svg></button>
+      <button id="btnSound" class="sq" data-tip="Ton (N)|Ton an oder aus." aria-label="Ton"><svg><use href="#i-sound"/></svg></button>
+      <button id="btnSettings" class="sq" data-tip="Einstellungen|Grafik, Ton und Hinweise." aria-label="Einstellungen"><svg><use href="#i-gear"/></svg></button>
+      <button id="btnHelp" class="sq" data-tip="Hilfe (H)|So geht’s, Tasten, Symbole und das Tutorial." aria-label="Hilfe"><svg><use href="#i-help"/></svg></button>
+    </nav>
+  </header>
+
+  <section class="list glass" id="listPanel">
+    <div class="tabs" role="tablist"><button id="tabWorlds" role="tab">Welten</button><button id="tabFleet" role="tab">Flotte</button><button id="tabLog" role="tab">Log</button></div>
+    <input id="search" type="search" placeholder="Suchen …" aria-label="Welten und Schiffe suchen" autocomplete="off" spellcheck="false">
+    <div id="listBody"></div>
+  </section>
+
+  <aside class="inspect glass" id="inspect" aria-live="polite"></aside>
+  <section class="brief glass" id="briefing" hidden aria-label="Runden-Briefing"></section>
+  <div class="aimbar glass" id="aimbar" hidden><span id="aimText"></span><button id="aimCancel">Abbrechen</button></div>
+
+  <section class="mini glass" id="mini"><canvas id="minimap" aria-label="Übersichtskarte"></canvas><button id="btnMini" class="sq" data-tip="Karte (M)|Übersichtskarte vergrößern oder verkleinern." aria-label="Karte vergrößern"><svg><use href="#i-expand"/></svg></button></section>
+  <div class="hint" id="hint"></div>
+
+  <section class="turn glass" id="turnPanel">
+    <button id="btnAbility" class="ability"></button>
+    <div class="trow"><svg id="dial" viewBox="0 0 120 120" role="img" aria-label="Rundenphasen"></svg><div class="turnr"><p id="phaseText"></p><button id="btnEndTurn" class="primary" data-tip="Runde beenden (Leertaste)|Alle ziehen gleichzeitig. Danach läuft das Replay.">Runde beenden</button></div></div>
+  </section>
+  <div id="toasts" role="status"></div>
+</div>
+
+<main id="menu">
+  <section id="menuMain">
+    <h1><b>AETHER DRIFT</b><i>2027</i></h1>
+    <p class="sub">Zehn Völker, eine Galaxie. Alle ziehen gleichzeitig, am Ende bleibt nur ein Reich.</p>
+    <div class="acts">
+      <button id="mContinue" hidden><strong>Spiel fortsetzen</strong><span id="mContinueInfo"></span></button>
+      <button id="mNew"><strong>Neues Spiel</strong><span>Volk, Galaxie und Siegbedingung wählen</span></button>
+      <button id="mTutorial"><strong>Tutorial</strong><span>In drei Minuten spielbereit</span></button>
+      <button id="mMP"><strong>Mehrspieler</strong><span>Raum mit Code oder Zug-Code per Nachricht</span></button>
+      <button id="mWhatIf"><strong>Gefechtssimulator</strong><span>Hundert Gefechte vorab durchrechnen</span></button>
+      <button id="mSettings"><strong>Einstellungen</strong><span>Grafik, Ton und Hinweise</span></button>
+      <button id="mCredits"><strong>Credits &amp; Impressum</strong><span>Kai-Alexander Falk (KAF-Studios)</span></button>
+    </div>
+  </section>
+  <section id="menuSetup" class="glass" hidden>
+    <header><button id="sBack" class="sq" aria-label="Zurück"><svg><use href="#i-back"/></svg></button><h2>Neues Spiel</h2></header>
+    <div class="scroll">
+      <div class="facs" id="facs" role="radiogroup" aria-label="Volk"></div>
+      <div class="opts">
+        <label class="f">Spieler <output id="oPlayers"></output><input id="cPlayers" type="range" min="2" max="10" step="1" value="4"></label>
+        <label class="f" data-tip="Menschliche Spieler|Für Spiele an einem Gerät oder per Zug-Code. Beim Raum mit Code reicht 1, Mitspieler übernehmen freie Völker.">Davon Menschen <output id="oHumans"></output><input id="cHumans" type="range" min="1" max="4" step="1" value="1"></label>
+        <fieldset><legend>Galaxiegröße</legend><div class="seg" id="cSize"></div></fieldset>
+        <fieldset><legend>Siegbedingung</legend><div class="seg col" id="cVictory"></div></fieldset>
+        <fieldset><legend>Spielart</legend><div class="seg" id="cPreset"></div></fieldset>
+        <fieldset><legend>Grafik</legend><div class="seg" id="cQuality"></div></fieldset>
+        <label class="f">Galaxie-Seed<span class="line"><input id="cSeed" type="number" step="1" value="2027001"><button type="button" id="cDice">Würfeln</button></span></label>
+      </div>
+    </div>
+    <footer><p id="oGalaxy"></p><button id="sStart" class="primary">Spiel starten</button></footer>
+  </section>
+  <aside id="facInfo" class="glass" hidden></aside>
+  <footer class="mfoot"><span>Version 1.0</span><span>© 2027 Kai-Alexander Falk (KAF-Studios)</span></footer>
+</main>
+
+<div id="tour" hidden><div id="tourRings"></div><section id="tourCard" class="glass" role="dialog" aria-label="Tutorial"></section></div>
+<div id="tip" role="tooltip" hidden></div>
+
+<dialog id="dCredits"><h2>Credits &amp; Impressum</h2><h3>Kai-Alexander Falk (KAF-Studios)</h3><p>Konzeption, Game Design, Systemarchitektur &amp; Umsetzung.</p><p>Eigenständiges WeGo-Strategiespiel von Kai-Alexander Falk (KAF-Studios).</p><h3>Impressum</h3><p>Verantwortlich für den Inhalt: Kai-Alexander Falk, KAF-Studios</p><h3>Drittlizenzen</h3><p>Three.js und PeerJS (MIT-Lizenz) sowie die Schriften Saira und Spline Sans Mono (SIL Open Font License 1.1). Die Lizenztexte stehen in THIRD_PARTY_NOTICES.txt.</p><form method="dialog" class="end"><button class="primary">Schließen</button></form></dialog>
+
+<dialog id="dWhatIf"><h2>Gefechtssimulator</h2><p id="wiNote">Rechnet 100 Gefechte mit festem Seed. Gleiche Werte ergeben immer dasselbe Ergebnis.</p><div class="duel"><fieldset id="wiA"><legend>Eigene Seite</legend></fieldset><fieldset id="wiB"><legend>Gegner</legend></fieldset></div><div id="wiResult" class="result" aria-live="polite">Noch nicht simuliert.</div><div class="end"><button data-close>Schließen</button><button id="wiRun" class="primary">100 Gefechte simulieren</button></div></dialog>
+
+<dialog id="dMP"><h2>Mehrspieler</h2>
+  <h3>Raum mit Code</h3><p id="mpStatus">Nicht verbunden.</p>
+  <div class="line"><button id="mpHost" class="primary">Raum öffnen</button><button id="mpCopy" hidden>Code kopieren</button><button id="mpLeave" hidden>Verbindung trennen</button></div>
+  <div class="line" id="mpJoinLine"><input id="mpCode" aria-label="Raum-Code" placeholder="AETHER-7K2M" autocomplete="off" spellcheck="false" maxlength="20"><button id="mpJoin">Beitreten</button></div>
+  <p class="small">Starte zuerst ein Spiel und öffne dann den Raum. Wer beitritt, übernimmt ein freies Volk. Die Runde läuft, sobald alle sie beendet haben.</p>
+  <h3>Zug-Code ohne Verbindung</h3><p class="small">Befehle geben, Runde beenden, Code verschicken. Wer als Letzter zieht, löst die Runde aus und schickt den neuen Code zurück.</p>
+  <textarea id="mpText" rows="4" aria-label="Zug-Code" placeholder="Zug-Code hier einfügen" spellcheck="false"></textarea>
+  <div class="line"><button id="mpExport">Code erstellen</button><button id="mpSave">Als Datei speichern</button><button id="mpImport">Code einlesen</button><label class="btn">Datei öffnen<input id="mpFile" type="file" accept=".txt,text/plain" hidden></label></div>
+  <div class="seat" id="mpSeats" hidden></div><p class="msg" id="mpMsg" role="alert"></p>
+  <form method="dialog" class="end"><button>Schließen</button></form></dialog>
+
+<dialog id="dDiplo" class="wide"><h2>Diplomatie</h2><p id="dipGoal"></p><div id="dipBody"></div><form method="dialog" class="end"><button class="primary">Fertig</button></form></dialog>
+<dialog id="dEvent"><h2 id="evTitle"></h2><p id="evText"></p><div id="evOpts" class="evopts"></div></dialog>
+<dialog id="dWarn"><h2>Runde wirklich beenden?</h2><ul id="warnList" class="warns"></ul><label class="ck"><input id="warnOff" type="checkbox"><span>Nicht mehr nachfragen</span></label><div class="end"><button data-close>Zurück zum Spiel</button><button id="warnGo" class="primary">Trotzdem beenden</button></div></dialog>
+<dialog id="dPass"><h2 id="passTitle"></h2><p id="passText"></p><div class="end" id="passBtns"></div></dialog>
+<dialog id="dOver"><h2 id="overTitle"></h2><p id="overText"></p><div id="overTable"></div><div class="end"><button id="overMenu">Hauptmenü</button><button id="overGo" class="primary">Weiterspielen</button></div></dialog>
+
+<dialog id="dDev" class="wide"><h2>Balance- &amp; Telemetrie-Panel</h2><p id="devNote" class="small"></p><div class="devgrid" id="devGrid"></div><h3>Fähigkeiten</h3><div id="devAb"></div><h3>Telemetrie</h3><dl class="tele" id="tele"></dl><div class="end"><button id="devReset">Standardwerte</button><button data-close>Abbrechen</button><button id="devSave" class="primary">Übernehmen</button></div></dialog>
+
+<dialog id="dSettings"><h2>Einstellungen</h2>
+  <fieldset><legend>Grafik</legend><div class="seg" id="setQuality"></div></fieldset>
+  <label class="f">Lautstärke<input id="setVolume" type="range" min="0" max="1" step="0.05"></label>
+  <label class="ck"><input id="setSound" type="checkbox"><span>Ton</span></label><label class="ck"><input id="setMusic" type="checkbox"><span>Hintergrundklang</span></label>
+  <label class="ck"><input id="setCine" type="checkbox"><span>Kamera folgt Gefechten im Replay</span></label><label class="ck"><input id="setWarn" type="checkbox"><span>Vor dem Rundenende auf Vergessenes hinweisen</span></label><label class="ck"><input id="setCalm" type="checkbox"><span>Weniger Blitze und Erschütterungen</span></label>
+  <form method="dialog" class="end"><button class="primary">Fertig</button></form></dialog>
+<dialog id="dHelp" class="wide"></dialog>
+
+<div id="fatal" hidden><div><h2 id="fatalT"></h2><p id="fatalP"></p><div class="line"><button id="fatalGo" hidden>Weiterspielen</button><button id="fatalB" class="primary">Neu laden</button></div></div></div>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs id="icons">
+<symbol id="i-replay" viewBox="0 0 20 20"><path d="M4 10a6 6 0 1 0 2-4.500M6 2.500v3.300h3.300M8.500 7.500v5l4-2.500z"/></symbol>
+<symbol id="i-sim" viewBox="0 0 20 20"><path d="M3 3l9 9M17 3l-9 9M10.500 13.500l3-3M9.500 13.500l-3-3M13.500 13.500L16.500 17M6.500 13.500L3.500 17"/></symbol>
+<symbol id="i-link" viewBox="0 0 20 20"><path d="M3 7h12M12 4l3 3-3 3M17 13H5M8 10l-3 3 3 3"/></symbol>
+<symbol id="i-pact" viewBox="0 0 20 20"><path d="M2.500 6.500l4-2 3.500 2 3.500-2 4 2v6l-2.500.500-4 3.500-1.500-1-1.500 1-3-3-2.500-1zM10 6.500L7.500 9.500l2 1L12 8.500l3 3.500"/></symbol>
+<symbol id="i-undo" viewBox="0 0 20 20"><path d="M4 8h8a4 4 0 1 1 0 8H7M4 8l3.500-3.500M4 8l3.500 3.500"/></symbol>
+<symbol id="i-home" viewBox="0 0 20 20"><path d="M3 7V3h4M13 3h4v4M17 13v4h-4M7 17H3v-4M10 8v4M8 10h4"/></symbol>
+<symbol id="i-sound" viewBox="0 0 20 20"><path d="M3 8v4h3l4 3V5L6 8zM13 7.500a4 4 0 0 1 0 5M15 5.500a7 7 0 0 1 0 9"/></symbol>
+<symbol id="i-mute" viewBox="0 0 20 20"><path d="M3 8v4h3l4 3V5L6 8zM13 8l4 4M17 8l-4 4"/></symbol>
+<symbol id="i-gear" viewBox="0 0 20 20"><path d="M3 5h8M15 5h2M3 10h2M9 10h8M3 15h7M14 15h3M13 3v4M7 8v4M12 13v4"/></symbol>
+<symbol id="i-help" viewBox="0 0 20 20"><path d="M7 7.500a3 3 0 1 1 4.200 2.700c-.800.400-1.200 1-1.200 1.800M10 15v.300"/></symbol>
+<symbol id="i-expand" viewBox="0 0 20 20"><path d="M11 9l5-5M12 4h4v4M9 11l-5 5M8 16H4v-4"/></symbol>
+<symbol id="i-back" viewBox="0 0 20 20"><path d="M12 4l-6 6 6 6"/></symbol>
+<symbol id="i-x" viewBox="0 0 20 20"><path d="M5 5l10 10M15 5L5 15"/></symbol>
+<symbol id="i-plus" viewBox="0 0 20 20"><path d="M10 4v12M4 10h12"/></symbol>
+<symbol id="i-minus" viewBox="0 0 20 20"><path d="M4 10h12"/></symbol>
+<symbol id="i-base" viewBox="0 0 20 20"><path d="M10 2.500l6.500 3.750v7.500L10 17.500l-6.500-3.750v-7.500zM10 7.500v5M7.500 10h5"/></symbol>
+<symbol id="i-cloak" viewBox="0 0 20 20"><path d="M2.500 10S5.500 5 10 5s7.500 5 7.500 5-3 5-7.500 5-7.500-5-7.500-5zM4 16.500L16 3.500"/></symbol>
+<symbol id="i-warn" viewBox="0 0 20 20"><path d="M10 3l8 14H2zM10 8.500v4M10 14.500v.500"/></symbol>
+<symbol id="i-build" viewBox="0 0 20 20"><path d="M3 17l7-7M9 6l5-3 3 3-3 5-2 .500L8.500 8z"/></symbol>
+<symbol id="i-siege" viewBox="0 0 20 20"><path d="M10 2v4M10 14v4M2 10h4M14 10h4M10 14.500a4.500 4.500 0 1 0 0-9 4.500 4.500 0 0 0 0 9z"/></symbol>
+<symbol id="i-find" viewBox="0 0 20 20"><path d="M10 2l2 6 6 2-6 2-2 6-2-6-6-2 6-2z"/></symbol>
+<symbol id="i-flag" viewBox="0 0 20 20"><path d="M5 18V3h10l-2.500 3.500L15 10H5"/></symbol>
+<symbol id="i-fight" viewBox="0 0 20 20"><path d="M3 3l9 9M17 3l-9 9M13.500 13.500L16.500 17M6.500 13.500L3.500 17"/></symbol>
+<symbol id="i-crown" viewBox="0 0 20 20"><path d="M3 15h14l1-9-4.500 3.500L10 4 6.500 9.500 2 6z"/></symbol>
+<symbol id="i-skull" viewBox="0 0 20 20"><path d="M10 3a6.500 6.500 0 0 0-4 11.500V17h8v-2.500A6.500 6.500 0 0 0 10 3zM7.500 9.500v.500M12.500 9.500v.500"/></symbol>
+<symbol id="i-coin" viewBox="0 0 20 20"><path d="M10 17a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM10 6.500v7M7.500 8.500h4M7.500 11.500h5"/></symbol>
+</defs></svg>
+<script src="js/vendor/three.min.js"></script>
+<script src="js/vendor/peer.min.js"></script>
+<script src="js/config.js"></script>
+<script src="js/galaxy.js"></script>
+<script src="js/engine.js"></script>
+<script src="js/core3d.js"></script>
+<script src="js/ships3d.js"></script>
+<script src="js/planets3d.js"></script>
+<script src="js/effects3d.js"></script>
+<script src="js/renderer3d.js"></script>
+<script src="js/audio.js"></script>
+<script src="js/net.js"></script>
+<script src="js/tutorial.js"></script>
+<script src="js/ui.js"></script>
+</body>
+</html>
